@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>Gesture Control Website</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.11.0/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.5/dist/teachablemachine-image.min.js"></script>
+    <style>
+      .material-symbols-outlined {
+        font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+      }
+      
+      /* Sticky window animations */
+      @keyframes slideInFromRight {
+        from {
+          opacity: 0;
+          transform: translateX(100px);
+        }
+        to {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+      
+      @keyframes slideOutToRight {
+        from {
+          opacity: 1;
+          transform: translateX(0);
+        }
+        to {
+          opacity: 0;
+          transform: translateX(100px);
+        }
+      }
+      
+      .sticky-window-enter {
+        animation: slideInFromRight 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      
+      .sticky-window-exit {
+        animation: slideOutToRight 0.3s cubic-bezier(0.7, 0, 0.84, 0) forwards;
+      }
+      
+      /* Gesture item hover effect */
+      .gesture-item {
+        transition: all 0.2s ease;
+      }
+      
+      .gesture-item:hover {
+        transform: translateX(4px);
+      }
+      
+      /* Camera preview subtle pulse */
+      @keyframes cameraPulse {
+        0%, 100% {
+          border-color: rgba(79, 195, 247, 0.3);
+        }
+        50% {
+          border-color: rgba(79, 195, 247, 0.6);
+        }
+      }
+      
+      .camera-preview-border {
+        animation: cameraPulse 3s ease-in-out infinite;
+      }
+    </style>
+    <script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: "#4FC3F7",
+              "background-light": "#f5f7f8",
+              "background-dark": "#121212",
+              "surface-light": "#E9EBEE",
+              "surface-dark": "#1C1E21",
+              "text-light": "#1C1E21",
+              "text-dark": "#EAEAEA",
+            },
+            fontFamily: {
+              display: ["Inter", "sans-serif"],
+            },
+            borderRadius: {
+              DEFAULT: "1rem",
+              lg: "1.5rem",
+              xl: "2rem",
+              full: "9999px",
+            },
+            boxShadow: {
+              "cyan-glow": "0 0 15px 5px rgba(79, 195, 247, 0.3)",
+            },
+          },
+        },
+      };
+    </script>
+  </head>
+  <body
+    class="bg-background-light dark:bg-background-dark font-display text-text-light dark:text-text-dark transition-colors duration-300 ease-in-out"
+  >
+  <header class="sticky top-0 z-50 backdrop-blur-sm bg-white/40 dark:bg-black/40 border-b-2 border-white/20 dark:border-black/20 transition-colors duration-300">
+    <div class="max-w-[1200px] mx-auto px-4 sm:px-8 md:px-16 lg:px-24 xl:px-40">
+      <div class="flex items-center justify-between h-16">
+        <div class="text-lg font-bold tracking-tight text-text-light dark:text-text-dark">Sutha</div>
+        <div>
+          <button class="rounded-full px-4 py-1.5 border border-white/20 dark:border-black/20 text-sm font-medium transition-colors duration-200 hover:bg-primary hover:text-white focus:outline-none focus:ring-2 focus:ring-primary/30">
+            Contact
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+  <audio src="assets/song.mp3" loop></audio>
+    <div
+      class="relative flex h-auto min-h-screen w-full flex-col group/design-root overflow-x-hidden"
+    >
+      <div class="layout-container flex h-full grow flex-col">
+        <div
+          class="px-4 sm:px-8 md:px-16 lg:px-24 xl:px-40 flex flex-1 justify-center py-10"
+        >
+          <div
+            class="layout-content-container flex flex-col max-w-[960px] flex-1 gap-10"
+          >
+            <!-- Header Section -->
+            <div class="text-center space-y-2">
+              <h1
+                class="text-4xl md:text-5xl font-black tracking-tighter text-text-light dark:text-text-dark"
+              >
+                Gesture Control Website
+              </h1>
+              <h2
+                class="text-base md:text-lg font-normal text-text-light/80 dark:text-text-dark/80"
+              >
+                Kontrol browser kamu dengan gerakan tangan berbasis AI
+              </h2>
+            </div>
+            <!-- Webcam and Status Section -->
+            <div class="flex flex-col items-center gap-4">
+              <div
+                class="relative w-[200px] h-[200px] p-2 bg-white/30 dark:bg-black/30 backdrop-blur-md rounded-xl border border-white/20 dark:border-black/20 shadow-lg"
+              >
+                <div
+                  class="absolute inset-0 rounded-xl border-2 border-primary animate-pulse shadow-cyan-glow opacity-75"
+                ></div>
+                <div
+                  id="webcamContainer"
+                  class="w-full h-full bg-surface-light dark:bg-surface-dark rounded-lg overflow-hidden"
+                >
+                  <!-- Webcam feed would be here -->
+                  <div class="w-full h-full flex items-center justify-center">
+                    <span
+                      class="material-symbols-outlined text-4xl text-text-light/50 dark:text-text-dark/50"
+                      >videocam</span
+                    >
+                  </div>
+                </div>
+              </div>
+              <div class="text-center space-y-2">
+                <p id="status" class="text-center text-text-light/60 dark:text-text-dark/60">Loading model...</p>
+                <button id="retryButton" class="hidden px-4 py-2 bg-primary text-white rounded-full text-sm font-medium hover:bg-primary/80 transition-colors" onclick="location.reload()">
+                  Retry / Reload Page
+                </button>
+              </div>
+              <p
+                class="text-text-light/80 dark:text-text-dark/80 text-base font-normal leading-normal text-center"
+              >
+                Detected gesture:
+                <span class="font-bold text-primary">None</span>
+              </p>
+            </div>
+            <!-- Gesture Key/Legend -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 p-4">
+              <div
+                class="flex flex-col items-center gap-3 rounded-lg border border-surface-light dark:border-surface-dark bg-background-light dark:bg-surface-dark p-4"
+              >
+                <div class="text-primary text-3xl">
+                  <span class="material-symbols-outlined">front_hand</span>
+                </div>
+                <h2
+                  class="text-text-light dark:text-text-dark text-base font-bold leading-tight text-center"
+                >
+                  Scroll Down
+                </h2>
+              </div>
+              <div
+                class="flex flex-col items-center gap-3 rounded-lg border border-surface-light dark:border-surface-dark bg-background-light dark:bg-surface-dark p-4"
+              >
+                <div class="text-primary text-3xl">
+                  <span
+                    class="material-symbols-outlined"
+                    style="transform: rotate(90deg)"
+                    >front_hand</span
+                  >
+                </div>
+                <h2
+                  class="text-text-light dark:text-text-dark text-base font-bold leading-tight text-center"
+                >
+                  Scroll Up
+                </h2>
+              </div>
+              <div
+                class="flex flex-col items-center gap-3 rounded-lg border border-surface-light dark:border-surface-dark bg-background-light dark:bg-surface-dark p-4"
+              >
+                <div class="text-primary text-3xl">
+                  <span class="material-symbols-outlined">thumb_up</span>
+                </div>
+                <h2
+                  class="text-text-light dark:text-text-dark text-base font-bold leading-tight text-center"
+                >
+                  Toggle Dark Mode
+                </h2>
+              </div>
+              <div
+                class="flex flex-col items-center gap-3 rounded-lg border border-surface-light dark:border-surface-dark bg-background-light dark:bg-surface-dark p-4"
+              >
+                <div class="text-primary text-3xl">
+                  <span class="material-symbols-outlined"
+                    >sentiment_satisfied</span
+                  >
+                </div>
+                <h2
+                  class="text-text-light dark:text-text-dark text-base font-bold leading-tight text-center"
+                >
+                  Play / Pause
+                </h2>
+              </div>
+            </div>
+            <!-- Scrollable Content -->
+            <div class="space-y-6">
+              <div class="p-8 rounded-lg bg-surface-light dark:bg-surface-dark">
+                <h3
+                  class="text-xl font-bold mb-2 text-text-light dark:text-text-dark"
+                >
+                  Pengenalan Gesture Berbasis AI
+                </h3>
+                <p class="text-text-light/80 dark:text-text-dark/80">
+                  Rasakan masa depan interaksi web dengan sistem kontrol gesture AI canggih kami. 
+                  Menggunakan model machine learning yang dilatih dengan TensorFlow.js dan Google Teachable Machine, 
+                  website ini mengenali gerakan tangan kamu secara real-time melalui webcam. Tanpa sentuh, 
+                  tanpa klik—hanya gerakan tangan alami untuk navigasi, mengubah mode gelap, dan mengontrol pemutaran musik. 
+                  Coba gulir halaman ini hanya dengan gerakan tangan untuk melihat keajaibannya!
+                </p>
+              </div>
+              <div
+                class="p-8 rounded-lg bg-background-light dark:bg-background-dark border border-surface-light dark:border-surface-dark"
+              >
+                <h3
+                  class="text-xl font-bold mb-2 text-text-light dark:text-text-dark"
+                >
+                  Cara Kerjanya
+                </h3>
+                <p class="text-text-light/80 dark:text-text-dark/80">
+                  Sistem kami menggunakan neural network yang dilatih khusus untuk menganalisis feed webcam kamu 200 kali per detik. 
+                  Setiap gesture terdeteksi dengan skor confidence tinggi (di atas 70%) untuk memastikan akurasi. Model AI 
+                  mengenali empat gesture berbeda: tangan ke bawah untuk scroll ke bawah, tangan ke atas untuk scroll ke atas, jempol ke atas 
+                  untuk mengubah tema terang dan gelap, serta gesture senyum untuk memutar musik favorit kamu. Semua pemrosesan 
+                  terjadi langsung di browser kamu—tidak ada data yang dikirim ke server, memastikan privasi kamu terlindungi.
+                </p>
+              </div>
+              <div class="p-8 rounded-lg bg-surface-light dark:bg-surface-dark">
+                <h3
+                  class="text-xl font-bold mb-2 text-text-light dark:text-text-dark"
+                >
+                  Dibangun dengan Teknologi Modern
+                </h3>
+                <p class="text-text-light/80 dark:text-text-dark/80">
+                  Proyek ini menampilkan kekuatan teknologi web modern termasuk TensorFlow.js untuk machine learning, 
+                  Tailwind CSS untuk desain responsif, dan Web Media API untuk akses webcam real-time. Pengenalan gesture 
+                  berjalan sepenuhnya di sisi klien, mendemonstrasikan bagaimana AI dapat diintegrasikan dengan mulus ke dalam aplikasi web 
+                  tanpa memerlukan server yang powerful. Silakan scroll ke bawah, ubah mode gelap, atau putar musik—semua 
+                  hanya dengan gerakan tangan sederhana yang ditangkap kamera kamu!
+                </p>
+              </div>
+            </div>
+            <!-- Footer -->
+            <footer
+              class="text-center py-6 mt-10 border-t border-surface-light dark:border-surface-dark"
+            >
+              <p class="text-sm text-text-light/60 dark:text-text-dark/60">
+                © 2025 Gesture Control AI
+                <a
+                  class="ml-4 text-text-light/80 dark:text-text-dark/80 hover:text-primary dark:hover:text-primary transition-colors"
+                  href="#"
+                >
+                  <span class="material-symbols-outlined align-middle"
+                    >code</span
+                  >
+                </a>
+              </p>
+            </footer>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Sticky Gesture Control Window (appears on scroll) -->
+      <div id="stickyWindow" class="hidden fixed top-20 right-4 z-40 w-64 bg-white/40 dark:bg-black/40 backdrop-blur-lg rounded-xl border-2 border-white/20 dark:border-black/20 p-4 shadow-xl opacity-0 translate-x-24">
+        <!-- Mini Camera Preview -->
+        <div class="mb-3">
+          <div class="relative w-full h-32 bg-white/20 dark:bg-black/20 backdrop-blur-sm rounded-lg border camera-preview-border overflow-hidden">
+            <div id="miniWebcamContainer" class="w-full h-full flex items-center justify-center">
+              <span class="material-symbols-outlined text-2xl text-text-light/50 dark:text-text-dark/50">videocam</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Detected Gesture Display -->
+        <div class="mb-3 text-center">
+          <p class="text-xs text-text-light/60 dark:text-text-dark/60 mb-1">Detected:</p>
+          <p id="stickyGesture" class="text-sm font-bold text-primary">None</p>
+        </div>
+        
+        <!-- Gesture List -->
+        <div class="space-y-2">
+          <div class="flex items-center gap-2 text-xs gesture-item">
+            <span class="material-symbols-outlined text-primary text-sm">front_hand</span>
+            <span class="text-text-light dark:text-text-dark">Scroll Down</span>
+          </div>
+          <div class="flex items-center gap-2 text-xs gesture-item">
+            <span class="material-symbols-outlined text-primary text-sm" style="transform: rotate(90deg)">front_hand</span>
+            <span class="text-text-light dark:text-text-dark">Scroll Up</span>
+          </div>
+          <div class="flex items-center gap-2 text-xs gesture-item">
+            <span class="material-symbols-outlined text-primary text-sm">thumb_up</span>
+            <span class="text-text-light dark:text-text-dark">Toggle Dark</span>
+          </div>
+          <div class="flex items-center gap-2 text-xs gesture-item">
+            <span class="material-symbols-outlined text-primary text-sm">sentiment_satisfied</span>
+            <span class="text-text-light dark:text-text-dark">Play/Pause</span>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Floating Music Player -->
+      <div class="sticky bottom-0 flex justify-center p-4">
+        <div
+          class="flex items-center gap-6 p-3 px-6 bg-white/50 dark:bg-black/50 backdrop-blur-lg rounded-full border border-white/20 dark:border-black/20 shadow-2xl"
+        >
+          <p class="text-sm font-bold text-text-light dark:text-text-dark">
+            I Love It
+          </p>
+          <button
+            class="text-text-light dark:text-text-dark hover:text-primary dark:hover:text-primary transition-colors"
+          >
+            <span class="material-symbols-outlined text-3xl">play_circle</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script type="text/javascript">
+      // Your Teachable Machine model URL
+      const URL = "https://teachablemachine.withgoogle.com/models/6_jQ9lFt6K/";
+      let model, webcam, labelContainer, maxPredictions;
+      
+      // Cooldown timers for gesture actions
+      let lastDarkModeToggle = 0;
+      let musicHasPlayed = false; // Track if music has been played once
+      const DARK_MODE_COOLDOWN = 10000; // 10 seconds in milliseconds
+
+      // Wait for Teachable Machine library to load
+      function waitForLibraries() {
+        return new Promise((resolve, reject) => {
+          let attempts = 0;
+          const maxAttempts = 100; // 10 seconds max
+          
+          const checkInterval = setInterval(() => {
+            attempts++;
+            
+            if (typeof tmImage !== 'undefined' && typeof tf !== 'undefined') {
+              clearInterval(checkInterval);
+              console.log("✓ TensorFlow and Teachable Machine libraries loaded");
+              resolve();
+            } else if (attempts >= maxAttempts) {
+              clearInterval(checkInterval);
+              reject(new Error("Libraries failed to load after 10 seconds. Check internet connection."));
+            }
+          }, 100);
+        });
+      }
+
+      async function init() {
+        try {
+          // Step 0: Wait for libraries
+          const statusEl = document.getElementById("status");
+          statusEl.innerText = "Loading TensorFlow libraries...";
+          console.log("Waiting for libraries to load...");
+          
+          await waitForLibraries();
+          
+          // Update status
+          statusEl.innerText = "Loading AI model...";
+          console.log("Libraries loaded. Loading AI model...");
+          
+          const modelURL = URL + "model.json";
+          const metadataURL = URL + "metadata.json";
+
+          model = await tmImage.load(modelURL, metadataURL);
+          maxPredictions = model.getTotalClasses();
+          console.log("Model loaded successfully. Classes:", maxPredictions);
+          
+          // Update status
+          document.getElementById("status").innerText = "Requesting camera access...";
+
+          // Setup webcam
+          const flip = true;
+          webcam = new tmImage.Webcam(200, 200, flip);
+          await webcam.setup(); // Request camera permission
+          await webcam.play();
+          
+          console.log("Webcam initialized successfully");
+          
+          // Update status
+          document.getElementById("status").innerText = "Camera active. Listening for gestures...";
+
+          // Find the webcam container and append canvas FIRST
+          const webcamContainer = document.getElementById('webcamContainer');
+          if (webcamContainer) {
+            webcamContainer.innerHTML = "";
+            // Style the webcam canvas to fit properly
+            webcam.canvas.style.width = "100%";
+            webcam.canvas.style.height = "100%";
+            webcam.canvas.style.objectFit = "cover";
+            webcam.canvas.style.borderRadius = "0.5rem";
+            webcamContainer.appendChild(webcam.canvas);
+            console.log("Webcam canvas added to main container");
+          } else {
+            console.error("Webcam container not found!");
+            document.getElementById("status").innerText = "Error: Webcam container not found!";
+            return;
+          }
+          
+          // Add mini webcam to sticky window
+          const miniContainer = document.getElementById('miniWebcamContainer');
+          if (miniContainer) {
+            miniContainer.innerHTML = "";
+            const miniCanvas = document.createElement('canvas');
+            miniCanvas.width = 200;
+            miniCanvas.height = 200;
+            miniCanvas.style.width = "100%";
+            miniCanvas.style.height = "100%";
+            miniCanvas.style.objectFit = "cover";
+            miniCanvas.id = "miniWebcam";
+            miniContainer.appendChild(miniCanvas);
+            console.log("Mini webcam canvas added to sticky window");
+          }
+          
+          // Start animation loop AFTER everything is set up
+          window.requestAnimationFrame(loop);
+          console.log("Animation loop started");
+          
+        } catch (error) {
+          console.error("Error initializing:", error);
+          const statusEl = document.getElementById("status");
+          const retryBtn = document.getElementById("retryButton");
+          
+          statusEl.innerText = "❌ Error: " + error.message;
+          statusEl.classList.add("text-red-500");
+          
+          if (retryBtn) {
+            retryBtn.classList.remove("hidden");
+          }
+          
+          // Show helpful message based on error type
+          if (error.name === "NotAllowedError") {
+            statusEl.innerText = "❌ Camera access denied. Please allow camera and click Retry.";
+          } else if (error.name === "NotFoundError") {
+            statusEl.innerText = "❌ No camera found. Please connect a camera and click Retry.";
+          } else if (error.name === "NotReadableError") {
+            statusEl.innerText = "❌ Camera is being used by another app. Close it and click Retry.";
+          }
+        }
+      }
+
+      async function loop() {
+        try {
+          if (!webcam) {
+            console.error("Webcam not initialized");
+            return;
+          }
+          
+          webcam.update();
+          
+          // Update mini webcam canvas in sticky window
+          const miniCanvas = document.getElementById('miniWebcam');
+          if (miniCanvas) {
+            const ctx = miniCanvas.getContext('2d');
+            ctx.drawImage(webcam.canvas, 0, 0, 200, 200);
+          }
+          
+          await predict();
+          window.requestAnimationFrame(loop);
+        } catch (error) {
+          console.error("Loop error:", error);
+          // Continue loop even if there's an error
+          window.requestAnimationFrame(loop);
+        }
+      }
+
+      async function predict() {
+        try {
+          if (!model || !webcam) return;
+          
+          const prediction = await model.predict(webcam.canvas);
+          
+          let highest = prediction.reduce((prev, curr) =>
+            prev.probability > curr.probability ? prev : curr
+          );
+          
+          const detectedGesture = highest.className;
+          const confidence = (highest.probability * 100).toFixed(1);
+
+          // Update display with confidence
+          document.querySelector("p span.font-bold").innerText = `${detectedGesture} (${confidence}%)`;
+          
+          // Update sticky window gesture display
+          const stickyGesture = document.getElementById('stickyGesture');
+          if (stickyGesture) {
+            stickyGesture.innerText = `${detectedGesture} (${confidence}%)`;
+          }
+
+          // Only trigger actions if confidence is above 70%
+          if (highest.probability > 0.7) {
+            const currentTime = Date.now();
+            
+            // Contoh aksi:
+            if (detectedGesture === "Scroll Down" || detectedGesture.includes("Down")) {
+              window.scrollBy(0, 20);
+            } else if (detectedGesture === "Scroll Up" || detectedGesture.includes("Up")) {
+              window.scrollBy(0, -20);
+            } else if (detectedGesture === "Toggle Dark Mode" || detectedGesture.includes("Dark")) {
+              // Check cooldown - only toggle if 10 seconds have passed
+              if (currentTime - lastDarkModeToggle >= DARK_MODE_COOLDOWN) {
+                document.documentElement.classList.toggle("dark");
+                lastDarkModeToggle = currentTime;
+                console.log("Mode gelap diubah! Cooldown: 10 detik");
+                
+                // Optional: Show visual feedback
+                const statusEl = document.getElementById('status');
+                if (statusEl) {
+                  const originalText = statusEl.innerText;
+                  statusEl.innerText = "🌓 Mode gelap diubah!";
+                  setTimeout(() => {
+                    statusEl.innerText = originalText;
+                  }, 2000);
+                }
+              } else {
+                const timeLeft = Math.ceil((DARK_MODE_COOLDOWN - (currentTime - lastDarkModeToggle)) / 1000);
+                console.log(`Cooldown mode gelap aktif. Tunggu ${timeLeft} detik lagi.`);
+              }
+            } else if (detectedGesture === "Play / Pause" || detectedGesture.includes("Play")) {
+              // Only play music once, never pause
+              if (!musicHasPlayed) {
+                playMusic();
+                musicHasPlayed = true;
+                console.log("Musik dimulai! (Hanya bisa diputar sekali)");
+              } else {
+                console.log("Musik sudah diputar. Gesture diabaikan.");
+              }
+            }
+          }
+        } catch (error) {
+          console.error("Error prediksi:", error);
+        }
+      }
+
+      function playMusic() {
+        const playBtn = document.querySelector(
+          ".material-symbols-outlined.text-3xl"
+        );
+        const audio = document.querySelector("audio");
+        
+        // Only play if paused
+        if (audio.paused) {
+          audio.play();
+          playBtn.textContent = "pause_circle";
+        }
+      }
+
+      // Initialize when DOM is ready
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+
+      // Sticky window scroll logic with smooth animations
+      let stickyWindowVisible = false;
+      
+      window.addEventListener('scroll', () => {
+        const stickyWindow = document.getElementById('stickyWindow');
+        const shouldShow = window.scrollY > 300;
+        
+        if (shouldShow && !stickyWindowVisible) {
+          // Show with animation
+          stickyWindow.classList.remove('hidden');
+          stickyWindow.classList.remove('sticky-window-exit');
+          stickyWindow.classList.add('sticky-window-enter');
+          stickyWindowVisible = true;
+        } else if (!shouldShow && stickyWindowVisible) {
+          // Hide with animation
+          stickyWindow.classList.remove('sticky-window-enter');
+          stickyWindow.classList.add('sticky-window-exit');
+          stickyWindowVisible = false;
+          
+          // Remove from DOM after animation completes
+          setTimeout(() => {
+            if (!stickyWindowVisible) {
+              stickyWindow.classList.add('hidden');
+            }
+          }, 300);
+        }
+      });
+    </script>
+  </body>
+</html>
